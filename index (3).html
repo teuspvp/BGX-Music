@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GBX MUSIC - ULTIMATE</title>
+    <style>
+        :root { --primary: #ffffff; --bg: #030303; --accent: #ff0000; --text-dim: #aaaaaa; --blue-check: #3ea6ff; --menu-bg: #1f1f1f; }
+        body { font-family: 'Roboto', sans-serif; background: var(--bg); color: white; margin: 0; overflow: hidden; }
+
+        /* UI PRINCIPAL */
+        .main-app { height: 100vh; overflow-y: auto; padding-bottom: 150px; }
+        header { position: sticky; top: 0; background: rgba(3,3,3,0.95); padding: 10px 15px; z-index: 100; display: flex; flex-direction: column; gap: 10px; }
+        .nav-top { display: flex; align-items: center; justify-content: space-between; }
+        .search-pan { background: #121212; border: 1px solid #333; border-radius: 20px; padding: 6px 15px; width: 40%; display: flex; }
+        .search-pan input { background: transparent; border: none; color: white; width: 100%; outline: none; }
+        .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+        .chip { background: rgba(255,255,255,0.1); padding: 6px 12px; border-radius: 8px; font-size: 13px; white-space: nowrap; }
+
+        /* LISTAS & GRIDS */
+        .section-header { padding: 20px 15px 10px; font-size: 18px; font-weight: bold; }
+        .list-item { display: flex; align-items: center; padding: 10px 15px; gap: 15px; cursor: pointer; }
+        .list-img { width: 50px; height: 50px; border-radius: 4px; background: #222; display: flex; align-items: center; justify-content: center; }
+        .playlist-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 15px; }
+        .play-card { aspect-ratio: 1; border-radius: 8px; background: #222; position: relative; overflow: hidden; }
+
+        /* PLAYER FULL SCREEN */
+        #fullPlayer {
+            position: fixed; top: 100%; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(180deg, #2c2c2c 0%, #000 100%);
+            z-index: 5000; transition: 0.4s cubic-bezier(0, 0, 0.2, 1);
+            display: flex; flex-direction: column; align-items: center; padding: 20px; box-sizing: border-box;
+        }
+        #fullPlayer.active { top: 0; }
+        .art-container { width: 85%; aspect-ratio: 1/1; position: relative; margin: 20px 0 40px; }
+        #trackArt { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; }
+        .cd-mode { border-radius: 50% !important; animation: spin 5s linear infinite; border: 10px solid #111; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* MENU DE 3 PONTINHOS (ESTILO IMAGEM 1000086590) */
+        .options-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 8000; display: none; }
+        #optionsMenu {
+            position: fixed; bottom: -100%; left: 0; width: 100%; height: 85%;
+            background: var(--menu-bg); z-index: 8500; transition: 0.3s;
+            border-radius: 15px 15px 0 0; display: flex; flex-direction: column; overflow-y: auto;
+        }
+        .opt-header { padding: 20px; border-bottom: 1px solid #333; display: flex; align-items: center; gap: 15px; }
+        .opt-header img { width: 50px; height: 50px; border-radius: 4px; }
+        .opt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 15px; }
+        .opt-box { background: #2a2a2a; padding: 15px 5px; border-radius: 8px; text-align: center; font-size: 11px; }
+        .opt-row { display: flex; align-items: center; padding: 15px 20px; gap: 20px; font-size: 15px; }
+        .opt-row i { font-size: 20px; width: 25px; text-align: center; font-style: normal; }
+
+        /* MINI PLAYER & NAV */
+        .mini-player { position: fixed; bottom: 65px; left: 8px; right: 8px; background: #1a1a1a; height: 55px; border-radius: 8px; display: flex; align-items: center; padding: 0 10px; z-index: 1000; border: 1px solid #333; }
+        nav.bottom-nav { position: fixed; bottom: 0; width: 100%; background: #000; display: flex; justify-content: space-around; padding: 10px 0; border-top: 1px solid #222; }
+
+        #fileInput, #artInput { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="main-app">
+    <header>
+        <div class="nav-top">
+            <div style="font-size:20px; font-weight:bold;"><span style="color:red">▶</span> Music</div>
+            <div class="search-pan"><input type="text" placeholder="PAN: Buscar..."></div>
+            <img src="https://i.pravatar.cc/150?u=mateus" style="width:28px; border-radius:50%;" onclick="alert('Menu de Conta Ativo')">
+        </div>
+        <div class="chips">
+            <div class="chip">Podcasts</div><div class="chip">Foco</div><div class="chip">Energia</div>
+        </div>
+    </header>
+
+    <div class="section-header">Escolha a dedo</div>
+    <div id="musicList"></div>
+
+    <div class="section-header">Jukebox digital 〉</div>
+    <div class="playlist-grid">
+        <div class="play-card" onclick="document.getElementById('fileInput').click()" style="display:flex; align-items:center; justify-content:center; font-size:40px;">+</div>
+        <div class="play-card"></div><div class="play-card"></div>
+    </div>
+</div>
+
+<div class="mini-player" id="miniPlayer" style="display:none" onclick="openFullPlayer()">
+    <img id="miniArt" src="" style="width:40px; height:40px; border-radius:4px; margin-right:10px;">
+    <div style="flex:1; overflow:hidden;"><div id="miniTitle" style="font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Título</div></div>
+    <div style="font-size:24px; padding:10px;" onclick="event.stopPropagation(); togglePlay()">⏯</div>
+</div>
+
+<div id="fullPlayer">
+    <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+        <span onclick="closeFullPlayer()" style="font-size:28px;">⌄</span>
+        <div style="background:rgba(255,255,255,0.1); padding:5px 15px; border-radius:20px; font-size:12px;">Música</div>
+        <span onclick="openOptions()" style="font-size:24px;">⋮</span>
+    </div>
+
+    <div class="art-container">
+        <img id="trackArt" src="https://via.placeholder.com/300" onclick="document.getElementById('artInput').click()">
+        <button onclick="toggleCD()" style="margin-top:15px; background:none; border:1px solid #555; color:white; border-radius:10px; padding:5px 10px; font-size:10px;">Modo CD</button>
+    </div>
+
+    <div style="width:100%; text-align:left;">
+        <h1 id="fullTitle" style="margin:0; font-size:24px;">Nome da Música</h1>
+        <p id="fullArtist" style="color:var(--text-dim); margin:5px 0;">Artista</p>
+    </div>
+
+    <input type="range" id="progress" style="width:100%; margin:20px 0;" value="0">
+    
+    <div style="display:flex; width:100%; justify-content:space-around; align-items:center; margin-top:20px;">
+        <span style="font-size:25px;">⏮</span>
+        <div style="background:white; color:black; width:65px; height:65px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:30px;" onclick="togglePlay()" id="bigPlay">▶</div>
+        <span style="font-size:25px;">⏭</span>
+    </div>
+</div>
+
+<div class="options-overlay" id="optOverlay" onclick="closeOptions()"></div>
+<div id="optionsMenu">
+    <div class="opt-header">
+        <img id="optArt" src="https://via.placeholder.com/50">
+        <div>
+            <b id="optTitle">Título da Música</b><br>
+            <span style="font-size:12px; color:var(--text-dim)">Artista • 3:56</span>
+        </div>
+        <span onclick="closeOptions()" style="margin-left:auto; font-size:24px;">✕</span>
+    </div>
+    
+    <div class="opt-grid">
+        <div class="opt-box"><i>⏭</i><br>Tocar a seguir</div>
+        <div class="opt-box"><i>➕</i><br>Salvar na playlist</div>
+        <div class="opt-box"><i>📤</i><br>Compartilhar</div>
+    </div>
+
+    <div class="opt-row"><i>📻</i> Iniciar rádio</div>
+    <div class="opt-row"><i>📥</i> Fazer o download</div>
+    <div class="opt-row"><i>💿</i> Ir para o álbum</div>
+    <div class="opt-row"><i>👤</i> Ir para a página do artista</div>
+    <div class="opt-row"><i>📌</i> Fixar na "Jukebox Digital"</div>
+    <div class="opt-row"><i>⏰</i> Timer de suspensão</div>
+    <div class="opt-row" style="color:#ff4444;"><i>🚩</i> Denunciar</div>
+</div>
+
+<nav class="bottom-nav">
+    <div style="text-align:center; font-size:10px;">🏠<br>Início</div>
+    <div style="text-align:center; font-size:10px;">🧭<br>Explorar</div>
+    <div style="text-align:center; font-size:10px;">🎧<br>Biblioteca</div>
+</nav>
+
+<input type="file" id="fileInput" multiple accept="audio/*">
+<input type="file" id="artInput" accept="image/*">
+<audio id="audio"></audio>
+
+<script>
+    const audio = document.getElementById('audio');
+    let songs = [];
+
+    // OPÇÕES (3 PONTINHOS)
+    function openOptions() {
+        document.getElementById('optOverlay').style.display = 'block';
+        document.getElementById('optionsMenu').style.bottom = '0';
+        document.getElementById('optTitle').innerText = document.getElementById('fullTitle').innerText;
+        document.getElementById('optArt').src = document.getElementById('trackArt').src;
+    }
+    function closeOptions() {
+        document.getElementById('optOverlay').style.display = 'none';
+        document.getElementById('optionsMenu').style.bottom = '-100%';
+    }
+
+    // FUNÇÕES DO PLAYER
+    function openFullPlayer() { document.getElementById('fullPlayer').classList.add('active'); }
+    function closeFullPlayer() { document.getElementById('fullPlayer').classList.remove('active'); }
+
+    document.getElementById('fileInput').onchange = (e) => {
+        Array.from(e.target.files).forEach(f => {
+            const s = { title: f.name.replace(/\.[^/.]+$/, ""), url: URL.createObjectURL(f) };
+            songs.push(s);
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.onclick = () => playSong(songs.indexOf(s));
+            div.innerHTML = `<div class="list-img">🎵</div><div><b>${s.title}</b><br><small>Local</small></div>`;
+            document.getElementById('musicList').appendChild(div);
+        });
+    };
+
+    function playSong(i) {
+        audio.src = songs[i].url; audio.play();
+        document.getElementById('fullTitle').innerText = songs[i].title;
+        document.getElementById('miniTitle').innerText = songs[i].title;
+        document.getElementById('miniPlayer').style.display = 'flex';
+        document.getElementById('bigPlay').innerText = "⏸";
+        openFullPlayer();
+    }
+
+    function togglePlay() {
+        if(audio.paused) { audio.play(); bigPlay.innerText="⏸"; }
+        else { audio.pause(); bigPlay.innerText="▶"; }
+    }
+
+    function toggleCD() { document.getElementById('trackArt').classList.toggle('cd-mode'); }
+
+    document.getElementById('artInput').onchange = (e) => {
+        const url = URL.createObjectURL(e.target.files[0]);
+        document.getElementById('trackArt').src = url;
+        document.getElementById('miniArt').src = url;
+    };
+</script>
+</body>
+</html>
